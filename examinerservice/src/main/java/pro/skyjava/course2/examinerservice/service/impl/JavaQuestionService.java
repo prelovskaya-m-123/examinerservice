@@ -1,27 +1,28 @@
 package pro.skyjava.course2.examinerservice.service.impl;
 
-
+import org.springframework.stereotype.Service;
 import pro.skyjava.course2.examinerservice.domain.Question;
 import pro.skyjava.course2.examinerservice.service.QuestionService;
 
 import java.util.*;
-import java.util.concurrent.CopyOnWriteArraySet;
 
+@Service
 public class JavaQuestionService implements QuestionService {
 
-    // Используем CopyOnWriteArraySet для потокобезопасности
-    private Set<Question> questions = new HashSet<>();
+    private final Set<Question> questions = new HashSet<>();
     private final Random random = new Random();
 
     @Override
     public Question add(String question, String answer) {
-        if (question == null) {
-            throw new IllegalArgumentException("Текст вопроса не может быть null");
+
+        if (question == null || question.trim().isEmpty()) {
+            throw new IllegalArgumentException("Текст вопроса не может быть null или пустым");
         }
-        if (answer == null) {
-            throw new IllegalArgumentException("Текст ответа не может быть null");
+        if (answer == null || answer.trim().isEmpty()) {
+            throw new IllegalArgumentException("Текст ответа не может быть null или пустым");
         }
-        Question newQuestion = new Question(question, answer);
+
+        Question newQuestion = new Question(question.trim(), answer.trim());
         questions.add(newQuestion);
         return newQuestion;
     }
@@ -31,6 +32,14 @@ public class JavaQuestionService implements QuestionService {
         if (question == null) {
             throw new IllegalArgumentException("Объект Question не может быть null");
         }
+
+        if (question.getQuestion() == null || question.getQuestion().trim().isEmpty()) {
+            throw new IllegalArgumentException("Вопрос не может быть пустым");
+        }
+        if (question.getAnswer() == null || question.getAnswer().trim().isEmpty()) {
+            throw new IllegalArgumentException("Ответ не может быть пустым");
+        }
+
         questions.add(question);
         return question;
     }
@@ -40,6 +49,7 @@ public class JavaQuestionService implements QuestionService {
         if (question == null) {
             throw new IllegalArgumentException("Объект Question не может быть null");
         }
+
         if (questions.remove(question)) {
             return question;
         }
@@ -48,7 +58,7 @@ public class JavaQuestionService implements QuestionService {
 
     @Override
     public Collection<Question> getAll() {
-        return Collections.unmodifiableCollection(questions);
+        return Collections.unmodifiableCollection(new ArrayList<>(questions));
     }
 
     @Override

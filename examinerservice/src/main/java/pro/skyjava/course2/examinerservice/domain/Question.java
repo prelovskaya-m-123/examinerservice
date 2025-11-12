@@ -11,7 +11,6 @@ public class Question {
     private String question;
     private String answer;
 
-    // Конструктор с автогенерацией id
     public Question(String question, String answer) {
         if (question == null || answer == null) {
             throw new IllegalArgumentException("Вопрос и ответ не могут быть null");
@@ -44,13 +43,13 @@ public class Question {
     @Override
     public boolean equals(Object o) {
         if (o == null || getClass() != o.getClass()) return false;
-        Question question = (Question) o;
-        return id == question.id;
+        Question question1 = (Question) o;
+        return Objects.equals(id, question1.id) && Objects.equals(question, question1.question) && Objects.equals(answer, question1.answer);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hashCode(id);
+        return Objects.hash(id, question, answer);
     }
 
     @Override

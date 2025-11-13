@@ -4,125 +4,118 @@ import pro.skyjava.course2.examinerservice.domain.Question;
 import pro.skyjava.course2.examinerservice.service.QuestionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.function.Executable;
 
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class JavaQuestionServiceTest {
 
     private QuestionService questionService;
+    private static final String VALID_QUESTION = "Вопрос?";
+    private static final String VALID_ANSWER = "Ответ";
+    private static final String EMPTY_STRING = "   ";
+    private Question validQuestion;
 
     @BeforeEach
     void setUp() {
         questionService = new JavaQuestionService();
+        validQuestion = new Question(VALID_QUESTION, VALID_ANSWER);
     }
 
-    // TESTS FOR add(String, String)
+    // Тесты для add(String, String)
 
-    // Добавление вопроса: корректный ввод — должен добавить вопрос
     @Test
     void addQuestion_ValidInput_ShouldAddQuestion() {
-        Question question = questionService.add("Вопрос?", "Ответ");
+        Question question = questionService.add(VALID_QUESTION, VALID_ANSWER);
 
         assertNotNull(question);
-        assertEquals("Вопрос?", question.getQuestion());
-        assertEquals("Ответ", question.getAnswer());
+        assertEquals(VALID_QUESTION, question.getQuestion());
+        assertEquals(VALID_ANSWER, question.getAnswer());
     }
 
-    // Добавление вопроса: null‑вопрос — должно выбросить исключение
     @Test
-    void addQuestion_NullQuestion_ShouldThrowException() {
-        Executable executable = () -> questionService.add(null, "Ответ");
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, executable);
-        assertTrue(exception.getMessage().contains("Текст вопроса не может быть null или пустым"));
+    void addQuestion_InvalidInputs_ShouldThrowException() {
+        // null question
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> questionService.add(null, VALID_ANSWER)
+        );
+        assertEquals("Текст вопроса не может быть null или пустым", exception.getMessage());
+
+        // empty question
+        exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> questionService.add(EMPTY_STRING, VALID_ANSWER)
+        );
+        assertEquals("Текст вопроса не может быть null или пустым", exception.getMessage());
+        // null answer
+        exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> questionService.add(VALID_QUESTION, null)
+        );
+        assertEquals("Текст ответа не может быть null или пустым", exception.getMessage());
+        // empty answer
+        exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> questionService.add(VALID_QUESTION, EMPTY_STRING)
+        );
+        assertEquals("Текст ответа не может быть null или пустым", exception.getMessage());
     }
 
-    // Добавление вопроса: пустой вопрос — должно выбросить исключение
-    @Test
-    void addQuestion_EmptyQuestion_ShouldThrowException() {
-        Executable executable = () -> questionService.add("   ", "Ответ");
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, executable);
-        assertTrue(exception.getMessage().contains("Текст вопроса не может быть null или пустым"));
-    }
+    // Tесты для add(Question)
 
-    // Добавление вопроса: null‑ответ — должно выбросить исключение
-    @Test
-    void addQuestion_NullAnswer_ShouldThrowException() {
-        Executable executable = () -> questionService.add("Вопрос?", null);
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, executable);
-        assertTrue(exception.getMessage().contains("Текст ответа не может быть null или пустым"));
-    }
-
-    // Добавление вопроса: пустой ответ — должно выбросить исключение
-    @Test
-    void addQuestion_EmptyAnswer_ShouldThrowException() {
-        Executable executable = () -> questionService.add("Вопрос?", "   ");
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, executable);
-        assertTrue(exception.getMessage().contains("Текст ответа не может быть null или пустым"));
-    }
-
-    // TESTS FOR add(Question)
-
-    // Добавление объекта вопроса: корректный ввод — должен добавить
     @Test
     void addQuestionObject_ValidInput_ShouldAdd() {
-        Question input = new Question("Q", "A");
-        Question result = questionService.add(input);
+        Question result = questionService.add(validQuestion);
 
-        assertEquals(input, result);
-        assertTrue(questionService.getAll().contains(input));
+        assertEquals(validQuestion, result);
+        assertTrue(questionService.getAll().contains(validQuestion));
     }
 
-    // Добавление объекта вопроса: null‑вход — должно выбросить исключение
     @Test
-    void addQuestionObject_NullInput_ShouldThrow() {
-        Executable executable = () -> questionService.add(null);
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, executable);
-        assertTrue(exception.getMessage().contains("Объект Question не может быть null"));
+    void addQuestionObject_InvalidInputs_ShouldThrow() {
+        // null
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> questionService.add(null)
+        );
+        assertEquals("Объект Question не может быть null", exception.getMessage());
+        // empty question
+        exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> questionService.add(new Question("", VALID_ANSWER))
+        );
+        assertEquals("Вопрос не может быть пустым", exception.getMessage());
+        // empty answer
+        exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> questionService.add(new Question(VALID_QUESTION, ""))
+        );
+        assertEquals("Ответ не может быть пустым", exception.getMessage());
     }
 
-    // Добавление объекта вопроса: пустое поле вопроса — должно выбросить исключение
-    @Test
-    void addQuestionObject_EmptyQuestionField_ShouldThrow() {
-        Question q = new Question("", "A");
-        Executable executable = () -> questionService.add(q);
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, executable);
-        assertTrue(exception.getMessage().contains("Вопрос не может быть пустым"));
-    }
+    // Тесты для remove()
 
-    // Добавление объекта вопроса: пустое поле ответа — должно выбросить исключение
-    @Test
-    void addQuestionObject_EmptyAnswerField_ShouldThrow() {
-        Question q = new Question("Q", "");
-        Executable executable = () -> questionService.add(q);
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, executable);
-        assertTrue(exception.getMessage().contains("Ответ не может быть пустым"));
-    }
-
-    // TESTS FOR remove()
-
-    // Удаление вопроса: существующий вопрос — должен вернуть вопрос
     @Test
     void removeQuestion_Existing_ShouldReturnQuestion() {
-        Question q = questionService.add("Q", "A");
+        Question q = questionService.add(VALID_QUESTION, VALID_ANSWER);
         Question removed = questionService.remove(q);
+
 
         assertEquals(q, removed);
         assertFalse(questionService.getAll().contains(q));
     }
 
-    // Удаление вопроса: null — должно выбросить исключение
     @Test
     void removeQuestion_Null_ShouldThrow() {
-        Executable executable = () -> questionService.remove(null);
-        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, executable);
-        assertTrue(exception.getMessage().contains("Объект Question не может быть null"));
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> questionService.remove(null)
+        );
+        assertEquals("Объект Question не может быть null", exception.getMessage());
     }
 
-    // Удаление вопроса: несуществующий вопрос — должен вернуть null
     @Test
     void removeQuestion_NotExisting_ShouldReturnNull() {
         Question q = new Question("X", "Y");
@@ -130,9 +123,8 @@ class JavaQuestionServiceTest {
         assertNull(result);
     }
 
-    // TESTS FOR getAll()
+    // Тесты для getAll()
 
-    // Получение всех: после добавления — должны содержать вопросы
     @Test
     void getAll_AfterAdd_ShouldContainQuestions() {
         questionService.add("Q1", "A1");
@@ -144,68 +136,60 @@ class JavaQuestionServiceTest {
         assertTrue(all.stream().anyMatch(q -> q.getQuestion().equals("Q2")));
     }
 
-    // Получение всех: неизменяемая коллекция
     @Test
     void getAll_UnmodifiableCollection() {
         Collection<Question> all = questionService.getAll();
-        Executable addExec = () -> all.add(new Question("X", "Y"));
-        assertThrows(UnsupportedOperationException.class, addExec);
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> all.add(new Question("X", "Y"))
+        );
     }
 
-    // TESTS FOR getRandomQuestion() / getRandomQuestions()
+    //Тесты для getRandomQuestion()
 
-    // Случайный вопрос: пустое хранилище — должен вернуть null
     @Test
     void getRandomQuestion_EmptyStore_ShouldReturnNull() {
         Question random = questionService.getRandomQuestion();
         assertNull(random);
     }
 
-    // Случайные вопросы: количество 0 — должен вернуть пустой список
     @Test
-    void getRandomQuestions_ZeroAmount_ShouldReturnEmptyList() {
-        List<Question> result = questionService.getRandomQuestions(0);
-        assertTrue(result.isEmpty());
+    void getRandomQuestion_WithData_ShouldReturnQuestion() {
+        Question q = questionService.add(VALID_QUESTION, VALID_ANSWER);
+        Question random = questionService.getRandomQuestion();
+        assertEquals(q, random);
     }
 
-    // Случайные вопросы: отрицательное количество — должен вернуть пустой список
+    // Тесты для getRandomQuestions(int n)
+
     @Test
-    void getRandomQuestions_NegativeAmount_ShouldReturnEmptyList() {
-        List<Question> result = questionService.getRandomQuestions(-1);
-        assertTrue(result.isEmpty());
+    void getRandomQuestions_WithInvalidN_ShouldReturnEmptyList() {
+        assertTrue(questionService.getRandomQuestions(0).isEmpty());
+        assertTrue(questionService.getRandomQuestions(-1).isEmpty());
     }
 
-    // Случайные вопросы: один вопрос — должен вернуть его
     @Test
-    void getRandomQuestions_OneQuestion_ShouldReturnIt() {
-        Question q = questionService.add("Q", "A");
-        List<Question> result = questionService.getRandomQuestions(1);
-
-        assertEquals(1, result.size());
-        assertEquals(q, result.get(0));
-    }
-
-    // Случайные вопросы: количество равно размеру — должен вернуть все
-    @Test
-    void getRandomQuestions_AmountEqualsSize_ShouldReturnAll() {
+    void getRandomQuestions_WithValidN_ShouldReturnUniqueQuestions() {
         questionService.add("Q1", "A1");
         questionService.add("Q2", "A2");
+        questionService.add("Q3", "A3");
 
         List<Question> result = questionService.getRandomQuestions(2);
 
         assertEquals(2, result.size());
-        assertTrue(result.stream().anyMatch(q -> q.getQuestion().equals("Q1")));
-        assertTrue(result.stream().anyMatch(q -> q.getQuestion().equals("Q2")));
+        assertEquals(new HashSet<>(result).size(), result.size());
     }
 
-    // Случайные вопросы: количество больше размера — должен ограничить размером
     @Test
-    void getRandomQuestions_AmountGreaterThanSize_ShouldLimitToSize() {
+    void getRandomQuestions_WithNExceedingSize_ShouldReturnAllQuestions() {
         questionService.add("Q1", "A1");
         questionService.add("Q2", "A2");
 
         List<Question> result = questionService.getRandomQuestions(5);
 
-        assertEquals(2, result.size()); // не больше, чем есть
+        assertEquals(2, result.size());
+        assertEquals(new HashSet<>(result).size(), result.size());
+        assertTrue(result.contains(new Question("Q1", "A1")));
+        assertTrue(result.contains(new Question("Q2", "A2")));
     }
 }

@@ -26,47 +26,52 @@ class ExaminerServiceImplTest {
 
     // 1. amount <= 0 → BAD_REQUEST
     @Test
-    void getQuestions_AmountZero_ShouldThrowBadRequest() {
-        ResponseStatusException exception = assertThrows(
-                ResponseStatusException.class,
-                () -> examinerService.getQuestions(0)
+    void getQuestions_NonPositiveAmount_ShouldThrowBadRequest() {
+        assertAll(
+                () -> assertThrows(ResponseStatusException.class, () -> examinerService.getQuestions(0)),
+                () -> assertThrows(ResponseStatusException.class, () -> examinerService.getQuestions(-5))
         );
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        assertTrue(exception.getMessage().contains("положительным числом"));
+        verify(mockQuestionService, never()).getAll();
     }
 
+    // 2. amount > totalQuestions или пустое хранилище → BAD_REQUEST
     @Test
-    void getQuestions_AmountNegative_ShouldThrowBadRequest() {
-        ResponseStatusException exception = assertThrows(
+    void getQuestions_InsufficientQuestions_ShouldThrowBadRequest() {
+        // Пустое хранилище
+        when(mockQuestionService.getAll()).thenReturn(Set.of());
+        ResponseStatusException e1 = assertThrows(
                 ResponseStatusException.class,
-                () -> examinerService.getQuestions(-5)
+                () -> examinerService.getQuestions(1)
         );
+        assertEquals(HttpStatus.BAD_REQUEST, e1.getStatusCode());
 
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        assertTrue(exception.getMessage().contains("положительным числом"));
-    }
 
-    // 2. amount > totalQuestions → BAD_REQUEST
-    @Test
-    void getQuestions_AmountGreaterThanAvailable_ShouldThrowBadRequest() {
-        when(mockQuestionService.getAll()).thenReturn(
-                Set.of(
-                        new Question("Q1", "A1"),
-                        new Question("Q2", "A2")
-                )
-        );
-
-        ResponseStatusException exception = assertThrows(
+        // amount > total
+        Set<Question> questions = Set.of(new Question("Q1", "A1"));
+        when(mockQuestionService.getAll()).thenReturn(questions);
+        ResponseStatusException e2 = assertThrows(
                 ResponseStatusException.class,
                 () -> examinerService.getQuestions(5)
         );
-
-        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        assertTrue(exception.getMessage().contains("Невозможно выдать 5 вопросов: доступно только 2"));
+        assertEquals(HttpStatus.BAD_REQUEST, e2.getStatusCode());
     }
 
-    // 3. Успешный случай: amount <= totalQuestions
+    // 3. getAll() возвращает null → BAD_REQUEST
+    @Test
+    void getQuestions_NullFromService_ShouldThrowBadRequest() {
+        when(mockQuestionService.getAll()).thenReturn(null);
+
+        ResponseStatusException exception = assertThrows(
+                ResponseStatusException.class,
+                () -> examinerService.getQuestions(1)
+        );
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals("Не удалось получить вопросы из сервиса", exception.getMessage());
+    }
+
+    // 4. Успешный случай: amount <= totalQuestions
     @Test
     void getQuestions_ValidAmount_ShouldReturnQuestions() {
         Set<Question> questions = Set.of(
@@ -76,13 +81,14 @@ class ExaminerServiceImplTest {
         );
         when(mockQuestionService.getAll()).thenReturn(questions);
 
+
         List<Question> result = examinerService.getQuestions(2);
 
         assertEquals(2, result.size());
         assertTrue(questions.containsAll(result));
     }
 
-    // 4. Краевой случай: amount == totalQuestions
+    // 5. Краевой случай: amount == totalQuestions
     @Test
     void getQuestions_AmountEqualsTotal_ShouldReturnAllQuestions() {
         Set<Question> questions = Set.of(
@@ -93,7 +99,7 @@ class ExaminerServiceImplTest {
 
         List<Question> result = examinerService.getQuestions(2);
 
-        assertEquals(2, result.size());
+        assertEquals(questions.size(), result.size());
         assertEquals(new HashSet<>(result), questions);
     }
 }

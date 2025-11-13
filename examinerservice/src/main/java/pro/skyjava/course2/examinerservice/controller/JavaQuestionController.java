@@ -32,9 +32,10 @@ public class JavaQuestionController {
         return "Вопрос удалён успешно: " + removed.getQuestion();
     }
 
-
     @GetMapping
     public Collection<Question> getAllQuestions() {
         return service.getAll();
     }
 }
+
+
